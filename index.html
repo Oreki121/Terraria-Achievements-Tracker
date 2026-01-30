@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terraria - Tracker de Logros</title>
+    <style>
+        :root {
+            --color-bg-primary: #1a1a2e;
+            --color-bg-secondary: #16213e;
+            --color-accent: #0f3460;
+            --color-gold: #e94560;
+            --color-text: #eee;
+            --color-completed: #4ecca3;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, var(--color-bg-primary) 0%, var(--color-bg-secondary) 100%);
+            color: var(--color-text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(15, 52, 96, 0.3);
+            border-radius: 10px;
+        }
+
+        h1 {
+            color: var(--color-gold);
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+
+        .stat-number {
+            color: var(--color-gold);
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            background: var(--color-accent);
+            border: none;
+            border-radius: 5px;
+            color: var(--color-text);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .filter-btn:hover {
+            background: var(--color-gold);
+            transform: translateY(-2px);
+        }
+
+        .filter-btn.active {
+            background: var(--color-gold);
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .achievement-card {
+            background: var(--color-bg-secondary);
+            border: 2px solid var(--color-accent);
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .achievement-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(233, 69, 96, 0.3);
+            border-color: var(--color-gold);
+        }
+
+        .achievement-card.completed {
+            border-color: var(--color-completed);
+            background: linear-gradient(135deg, rgba(78, 204, 163, 0.1) 0%, var(--color-bg-secondary) 100%);
+        }
+
+        .achievement-card.completed::before {
+            content: '✓';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 2rem;
+            color: var(--color-completed);
+            font-weight: bold;
+        }
+
+        .achievement-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--color-accent);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+
+        .achievement-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .achievement-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--color-gold);
+            margin-bottom: 8px;
+        }
+
+        .achievement-desc {
+            font-size: 0.9rem;
+            color: #ccc;
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .achievement-category {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(233, 69, 96, 0.2);
+            border-radius: 12px;
+            font-size: 0.8rem;
+            color: var(--color-gold);
+            margin-top: 5px;
+        }
+
+        .search-box {
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 20px;
+            padding: 12px 20px;
+            background: var(--color-bg-secondary);
+            border: 2px solid var(--color-accent);
+            border-radius: 8px;
+            color: var(--color-text);
+            font-size: 1rem;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: var(--color-gold);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: var(--color-bg-secondary);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 15px;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-gold) 0%, var(--color-completed) 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .achievements-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎮 Terraria - Tracker de Logros</h1>
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-number" id="completedCount">0</span> / <span id="totalCount">137</span> Completados
+                </div>
+                <div class="stat-item">
+                    Progreso: <span class="stat-number" id="percentage">0%</span>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill">0%</div>
+            </div>
+        </header>
+
+        <input type="text" class="search-box" id="searchBox" placeholder="🔍 Buscar logros...">
+
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">Todos</button>
+            <button class="filter-btn" data-filter="Slayer">Slayer</button>
+            <button class="filter-btn" data-filter="Collector">Collector</button>
+            <button class="filter-btn" data-filter="Explorer">Explorer</button>
+            <button class="filter-btn" data-filter="Challenger">Challenger</button>
+            <button class="filter-btn" data-filter="completed">Completados</button>
+            <button class="filter-btn" data-filter="pending">Pendientes</button>
+        </div>
+
+        <div class="achievements-grid" id="achievementsGrid"></div>
+    </div>
+
+    <script>
+        const achievements = [
+            { id: 1, icon: 'https://terraria.wiki.gg/images/f/ff/Achievement_Timber%21%21.png', title: 'Timber!!', desc: 'Tala tu primer árbol', category: 'Collector' },
+            { id: 2, icon: 'https://terraria.wiki.gg/images/6/6b/Achievement_No_Hobo.png', title: 'No Hobo', desc: 'Construye una casa para tu primer NPC', category: 'Explorer' },
+            { id: 3, icon: 'https://terraria.wiki.gg/images/a/ae/Achievement_Stop%21_Hammer_Time%21.png', title: 'Stop! Hammer Time!', desc: 'Obtén tu primer martillo', category: 'Collector' },
+            { id: 4, icon: 'https://terraria.wiki.gg/images/a/ad/Achievement_Ooo%21_Shiny%21.png', title: 'Ooo! Shiny!', desc: 'Mina tu primera pepita de mineral', category: 'Explorer' },
+            { id: 5, icon: 'https://terraria.wiki.gg/images/7/75/Achievement_Heart_Breaker.png', title: 'Heart Breaker', desc: 'Descubre y rompe tu primer cristal de vida', category: 'Explorer' },
+            { id: 6, icon: 'https://terraria.wiki.gg/images/8/8f/Achievement_Heavy_Metal.png', title: 'Heavy Metal', desc: 'Obtén un yunque de hierro o plomo', category: 'Collector' },
+            { id: 7, icon: 'https://terraria.wiki.gg/images/b/be/Achievement_I_Am_Loot%21.png', title: 'I Am Loot!', desc: 'Descubre un cofre dorado subterráneo', category: 'Explorer' },
+            { id: 8, icon: 'https://terraria.wiki.gg/images/3/37/Achievement_Star_Power.png', title: 'Star Power', desc: 'Crea un cristal de maná con estrellas caídas', category: 'Collector' },
+            { id: 9, icon: 'https://terraria.wiki.gg/images/2/21/Achievement_Hold_on_Tight%21.png', title: 'Hold on Tight!', desc: 'Equipa tu primer gancho de agarre', category: 'Collector' },
+            { id: 10, icon: 'https://terraria.wiki.gg/images/e/e7/Achievement_Eye_on_You.png', title: 'Eye on You', desc: 'Derrota al Ojo de Cthulhu', category: 'Slayer' },
+            { id: 11, icon: 'https://terraria.wiki.gg/images/7/73/Achievement_Smashing%2C_Poppet%21.png', title: 'Smashing, Poppet!', desc: 'Rompe un Orbe de Sombra o Corazón Carmesí', category: 'Explorer' },
+            { id: 12, icon: 'https://terraria.wiki.gg/images/a/a2/Achievement_Worm_Fodder.png', title: 'Worm Fodder', desc: 'Derrota al Devorador de Mundos', category: 'Slayer' },
+            { id: 13, icon: 'https://terraria.wiki.gg/images/4/4a/Achievement_Mastermind.png', title: 'Mastermind', desc: 'Derrota al Cerebro de Cthulhu', category: 'Slayer' },
+            { id: 14, icon: 'https://static.wikia.nocookie.net/terraria/images/8/87/Achievement_Wheres_My_Honey.png/revision/latest?cb=20150701183348&path-prefix=es', title: 'Where\'s My Honey?', desc: 'Descubre una colmena de abejas en la jungla', category: 'Explorer' },
+            { id: 15, icon: 'https://terraria.wiki.gg/images/7/7f/Achievement_Sting_Operation.png', title: 'Sting Operation', desc: 'Derrota a la Reina Abeja', category: 'Slayer' },
+            { id: 16, icon: 'https://terraria.wiki.gg/images/b/b4/Achievement_Boned.png', title: 'Boned', desc: 'Derrota a Skeletron', category: 'Slayer' },
+            { id: 17, icon: 'https://terraria.wiki.gg/images/5/55/Achievement_Dungeon_Heist.png', title: 'Dungeon Heist', desc: 'Abre un cofre dorado en la mazmorra', category: 'Explorer' },
+            { id: 18, icon: 'https://terraria.wiki.gg/images/e/e2/Achievement_It%27s_Getting_Hot_in_Here.png', title: 'It\'s Getting Hot in Here', desc: 'Llega al inframundo fundido', category: 'Explorer' },
+            { id: 19, icon: 'https://terraria.wiki.gg/images/9/9c/Achievement_Miner_for_Fire.png', title: 'Miner for Fire', desc: 'Crea un pico fundido', category: 'Collector' },
+            { id: 20, icon: 'https://terraria.wiki.gg/images/1/19/Achievement_Still_Hungry.png', title: 'Still Hungry', desc: 'Derrota al Muro Carnoso', category: 'Slayer' },
+            { id: 21, icon: 'https://terraria.wiki.gg/images/7/73/Achievement_It%27s_Hard%21.png', title: 'It\'s Hard!', desc: 'Desata los espíritus antiguos (Modo difícil)', category: 'Explorer' },
+            { id: 22, icon: 'https://terraria.wiki.gg/images/2/25/Achievement_Begone%2C_Evil%21.png', title: 'Begone, Evil!', desc: 'Rompe un altar demoníaco o carmesí', category: 'Explorer' },
+            { id: 23, icon: 'https://terraria.wiki.gg/images/8/8b/Achievement_Extra_Shiny%21.png', title: 'Extra Shiny!', desc: 'Mina tu primer mineral del modo difícil', category: 'Explorer' },
+            { id: 24, icon: 'https://terraria.wiki.gg/images/e/e2/Achievement_Head_in_the_Clouds.png', title: 'Head in the Clouds', desc: 'Equipa un par de alas', category: 'Collector' },
+            { id: 25, icon: 'https://terraria.wiki.gg/images/a/ad/Achievement_Like_a_Boss.png', title: 'Like a Boss', desc: 'Obtén un objeto de invocación de jefe', category: 'Collector' },
+            { id: 26, icon: 'https://terraria.wiki.gg/images/1/17/Achievement_Buckets_of_Bolts.png', title: 'Buckets of Bolts', desc: 'Derrota los tres jefes mecánicos', category: 'Slayer' },
+            { id: 27, icon: 'https://terraria.wiki.gg/images/b/bb/Achievement_Drax_Attax.png', title: 'Drax Attax', desc: 'Crea un Drax o Hacha Pico', category: 'Collector' },
+            { id: 28, icon: 'https://terraria.wiki.gg/images/9/90/Achievement_Photosynthesis.png', title: 'Photosynthesis', desc: 'Mina clorofita', category: 'Explorer' },
+            { id: 29, icon: 'https://terraria.wiki.gg/images/e/ea/Achievement_Get_a_Life.png', title: 'Get a Life', desc: 'Consume una fruta de vida', category: 'Explorer' },
+            { id: 30, icon: 'https://terraria.wiki.gg/images/e/ef/Achievement_The_Great_Southern_Plantkill.png', title: 'The Great Southern Plantkill', desc: 'Derrota a Plantera', category: 'Slayer' },
+            { id: 31, icon: 'https://terraria.wiki.gg/images/8/8e/Achievement_Temple_Raider.png', title: 'Temple Raider', desc: 'Abre el templo de la jungla', category: 'Collector' },
+            { id: 32, icon: 'https://terraria.wiki.gg/images/7/74/Achievement_Lihzahrdian_Idol.png', title: 'Lihzahrdian Idol', desc: 'Derrota a Golem', category: 'Slayer' },
+            { id: 33, icon: 'https://terraria.wiki.gg/images/f/f8/Achievement_Robbing_the_Grave.png', title: 'Robbing the Grave', desc: 'Obtén un tesoro raro de la mazmorra', category: 'Explorer' },
+            { id: 34, icon: 'https://terraria.wiki.gg/images/9/99/Achievement_Big_Booty.png', title: 'Big Booty', desc: 'Abre un cofre de bioma', category: 'Explorer' },
+            { id: 35, icon: 'https://terraria.wiki.gg/images/9/96/Achievement_Fish_Out_of_Water.png', title: 'Fish Out of Water', desc: 'Derrota a Duke Fishron', category: 'Slayer' },
+            { id: 36, icon: 'https://terraria.wiki.gg/images/6/63/Achievement_Obsessive_Devotion.png', title: 'Obsessive Devotion', desc: 'Derrota al Cultista Lunático', category: 'Slayer' },
+            { id: 37, icon: 'https://terraria.wiki.gg/images/7/78/Achievement_Star_Destroyer.png', title: 'Star Destroyer', desc: 'Derrota las cuatro torres celestiales', category: 'Slayer' },
+            { id: 38, icon: 'https://terraria.wiki.gg/images/7/7b/Achievement_Champion_of_Terraria.png', title: 'Champion of Terraria', desc: 'Derrota al Señor de la Luna', category: 'Slayer' },
+            { id: 39, icon: 'https://terraria.wiki.gg/images/3/35/Achievement_Bloodbath.png', title: 'Bloodbath', desc: 'Sobrevive a una luna de sangre', category: 'Explorer' },
+            { id: 40, icon: 'https://terraria.wiki.gg/images/1/14/Achievement_Slippery_Shinobi.png', title: 'Slippery Shinobi', desc: 'Derrota al Rey Slime', category: 'Slayer' },
+            { id: 41, icon: 'https://terraria.wiki.gg/images/1/1a/Achievement_Goblin_Punter.png', title: 'Goblin Punter', desc: 'Triunfa sobre una invasión goblin', category: 'Slayer' },
+            { id: 42, icon: 'https://terraria.wiki.gg/images/0/0b/Achievement_Walk_the_Plank.png', title: 'Walk the Plank', desc: 'Triunfa sobre una invasión pirata', category: 'Slayer' },
+            { id: 43, icon: 'https://terraria.wiki.gg/images/1/13/Achievement_Kill_the_Sun.png', title: 'Kill the Sun', desc: 'Sobrevive a un eclipse solar', category: 'Explorer' },
+            { id: 44, icon: 'https://static.wikia.nocookie.net/terraria/images/5/50/Achievement_Do_You_Want_to_Slay_a_Snowman.png/revision/latest?cb=20150701182820&path-prefix=es', title: 'Do You Want to Slay a Snowman?', desc: 'Triunfa sobre la legión helada', category: 'Slayer' },
+            { id: 45, icon: 'https://terraria.wiki.gg/images/0/08/Achievement_Tin-Foil_Hatter.png', title: 'Tin-Foil Hatter', desc: 'Triunfa sobre una invasión marciana', category: 'Slayer' },
+            { id: 46, icon: 'https://terraria.wiki.gg/images/9/99/Achievement_Baleful_Harvest.png', title: 'Baleful Harvest', desc: 'Alcanza la ola 15 de la luna de calabaza', category: 'Slayer' },
+            { id: 47, icon: 'https://terraria.wiki.gg/images/c/c5/Achievement_Ice_Scream.png', title: 'Ice Scream', desc: 'Alcanza la ola 15 de la luna de escarcha', category: 'Slayer' },
+            { id: 48, icon: 'https://terraria.wiki.gg/images/f/fe/Achievement_Sticky_Situation.png', title: 'Sticky Situation', desc: 'Sobrevive a la lluvia de slimes', category: 'Explorer' },
+            { id: 49, icon: 'https://terraria.wiki.gg/images/d/d8/Achievement_Real_Estate_Agent.png', title: 'Real Estate Agent', desc: 'Todos los NPCs viven en tu mundo', category: 'Challenger' },
+            { id: 50, icon: 'https://terraria.wiki.gg/images/a/ab/Achievement_Not_the_Bees%21.png', title: 'Not the Bees!', desc: 'Dispara Bee Gun con armadura de abeja', category: 'Challenger' },
+            { id: 51, icon: 'https://terraria.wiki.gg/images/b/bf/Achievement_Jeepers_Creepers.png', title: 'Jeepers Creepers', desc: 'Encuentra una caverna de arañas', category: 'Explorer' },
+            { id: 52, icon: 'https://terraria.wiki.gg/images/5/5e/Achievement_Funkytown.png', title: 'Funkytown', desc: 'Crea un campo de hongos brillantes', category: 'Explorer' },
+            { id: 53, icon: 'https://terraria.wiki.gg/images/e/e1/Achievement_Into_Orbit.png', title: 'Into Orbit', desc: 'Alcanza el espacio', category: 'Explorer' },
+            { id: 54, icon: 'https://terraria.wiki.gg/images/b/b5/Achievement_Rock_Bottom.png', title: 'Rock Bottom', desc: 'Llega al fondo del inframundo', category: 'Explorer' },
+            { id: 55, icon: 'https://terraria.wiki.gg/images/d/d2/Achievement_Mecha_Mayhem.png', title: 'Mecha Mayhem', desc: 'Derrota los 3 jefes mecánicos simultáneamente', category: 'Challenger' },
+            { id: 56, icon: 'https://terraria.wiki.gg/images/7/7a/Achievement_Gelatin_World_Tour.png', title: 'Gelatin World Tour', desc: 'Derrota todos los tipos de slime', category: 'Challenger' },
+            { id: 57, icon: 'https://terraria.wiki.gg/images/f/fc/Achievement_Fashion_Statement.png', title: 'Fashion Statement', desc: 'Equipa armadura en slots sociales', category: 'Collector' },
+            { id: 58, icon: 'https://terraria.wiki.gg/images/2/21/Achievement_Vehicular_Manslaughter.png', title: 'Vehicular Manslaughter', desc: 'Derrota un enemigo con una vagoneta', category: 'Slayer' },
+            { id: 59, icon: 'https://terraria.wiki.gg/images/b/b8/Achievement_Bulldozer.png', title: 'Bulldozer', desc: 'Destruye 10,000 bloques', category: 'Challenger' },
+            { id: 60, icon: 'https://terraria.wiki.gg/images/e/e5/Achievement_There_are_Some_Who_Call_Him....png', title: 'There are Some Who Call Him...', desc: 'Mata a Tim', category: 'Slayer' },
+            { id: 61, icon: 'https://terraria.wiki.gg/images/b/bd/Achievement_Deceiver_of_Fools.png', title: 'Deceiver of Fools', desc: 'Mata a una Ninfa', category: 'Slayer' },
+            { id: 62, icon: 'https://terraria.wiki.gg/images/6/6b/Achievement_Sword_of_the_Hero.png', title: 'Sword of the Hero', desc: 'Obtén una Terra Blade', category: 'Collector' },
+            { id: 63, icon: 'https://terraria.wiki.gg/images/d/dd/Achievement_Lucky_Break.png', title: 'Lucky Break', desc: 'Sobrevive a una gran caída con poca vida', category: 'Challenger' },
+            { id: 64, icon: 'https://terraria.wiki.gg/images/e/e4/Achievement_Throwing_Lines.png', title: 'Throwing Lines', desc: 'Lanza un yoyo', category: 'Challenger' },
+            { id: 65, icon: 'https://terraria.wiki.gg/images/6/62/Achievement_Dye_Hard.png', title: 'Dye Hard', desc: 'Equipa tinte en cada slot de tinte', category: 'Collector' },
+            { id: 66, icon: 'https://terraria.wiki.gg/images/3/30/Achievement_Sick_Throw.png', title: 'Sick Throw', desc: 'Obtén el Terrarian', category: 'Collector' },
+            { id: 67, icon: 'https://terraria.wiki.gg/images/8/89/Achievement_The_Frequent_Flyer.png', title: 'The Frequent Flyer', desc: 'Gasta 1 oro siendo tratado por la enfermera', category: 'Challenger' },
+            { id: 68, icon: 'https://terraria.wiki.gg/images/d/df/Achievement_The_Cavalry.png', title: 'The Cavalry', desc: 'Equipa una montura', category: 'Collector' },
+            { id: 69, icon: 'https://terraria.wiki.gg/images/2/2d/Achievement_Completely_Awesome.png', title: 'Completely Awesome', desc: 'Obtén un Minishark', category: 'Collector' },
+            { id: 70, icon: 'https://terraria.wiki.gg/images/c/c1/Achievement_Til_Death....png', title: 'Til Death...', desc: 'Mata al Novio', category: 'Slayer' },
+            { id: 71, icon: 'https://terraria.wiki.gg/images/c/cb/Achievement_Archaeologist.png', title: 'Archaeologist', desc: 'Mata al Doctor Bones', category: 'Slayer' },
+            { id: 72, icon: 'https://terraria.wiki.gg/images/d/d1/Achievement_Pretty_in_Pink.png', title: 'Pretty in Pink', desc: 'Mata a Pinky', category: 'Slayer' },
+            { id: 73, icon: 'https://terraria.wiki.gg/images/3/30/Achievement_Rainbows_and_Unicorns.png', title: 'Rainbows and Unicorns', desc: 'Dispara Rainbow Gun sobre unicornio', category: 'Challenger' },
+            { id: 74, icon: 'https://static.wikia.nocookie.net/terraria/images/5/5d/Achievement_You_and_What_Army.png/revision/latest?cb=20150701183324&path-prefix=es', title: 'You and What Army?', desc: 'Invoca 9 minions simultáneamente', category: 'Challenger' },
+            { id: 75, icon: 'https://terraria.wiki.gg/images/d/d6/Achievement_Prismancer.png', title: 'Prismancer', desc: 'Obtén una Rainbow Rod', category: 'Collector' },
+            { id: 76, icon: 'https://static.wikia.nocookie.net/terraria/images/8/86/Achievement_It_Can_Talk.png/revision/latest?cb=20150701183036&path-prefix=es', title: 'It Can Talk?!', desc: 'Truffle se muda a tu casa de hongos', category: 'Explorer' },
+            { id: 77, icon: 'https://terraria.wiki.gg/images/f/fb/Achievement_Watch_Your_Step%21.png', title: 'Watch Your Step!', desc: 'Muere por una trampa subterránea', category: 'Explorer' },
+            { id: 78, icon: 'https://terraria.wiki.gg/images/3/3a/Achievement_Marathon_Medalist.png', title: 'Marathon Medalist', desc: 'Viaja 26.2 millas a pie', category: 'Challenger' },
+            { id: 79, icon: 'https://terraria.wiki.gg/images/0/0f/Achievement_Glorious_Golden_Pole.png', title: 'Glorious Golden Pole', desc: 'Obtén una caña de pescar dorada', category: 'Collector' },
+            { id: 80, icon: 'https://terraria.wiki.gg/images/f/fb/Achievement_Servant-in-Training.png', title: 'Servant-in-Training', desc: 'Completa tu 1ra misión del pescador', category: 'Challenger' },
+            { id: 81, icon: 'https://terraria.wiki.gg/images/a/a7/Achievement_Good_Little_Slave.png', title: 'Good Little Slave', desc: 'Completa 10 misiones del pescador', category: 'Challenger' },
+            { id: 82, icon: 'https://terraria.wiki.gg/images/6/68/Achievement_Trout_Monkey.png', title: 'Trout Monkey', desc: 'Completa 25 misiones del pescador', category: 'Challenger' },
+            { id: 83, icon: 'https://terraria.wiki.gg/images/7/7d/Achievement_Fast_and_Fishious.png', title: 'Fast and Fishious', desc: 'Completa 50 misiones del pescador', category: 'Challenger' },
+            { id: 84, icon: 'https://terraria.wiki.gg/images/a/aa/Achievement_Supreme_Helper_Minion%21.png', title: 'Supreme Helper Minion!', desc: 'Completa 200 misiones del pescador', category: 'Challenger' },
+            { id: 85, icon: 'https://terraria.wiki.gg/images/e/eb/Achievement_Topped_Off.png', title: 'Topped Off', desc: 'Alcanza vida y maná máximos', category: 'Challenger' },
+            { id: 86, icon: 'https://terraria.wiki.gg/images/d/d0/Achievement_Slayer_of_Worlds.png', title: 'Slayer of Worlds', desc: 'Derrota todos los jefes', category: 'Challenger' },
+            { id: 87, icon: 'https://terraria.wiki.gg/images/4/4b/Achievement_You_Can_Do_It%21.png', title: 'You Can Do It!', desc: 'Sobrevive tu primera noche completa', category: 'Explorer' },
+            { id: 88, icon: 'https://terraria.wiki.gg/images/9/94/Achievement_Matching_Attire.png', title: 'Matching Attire', desc: 'Equipa armadura en todos los slots', category: 'Collector' },
+            { id: 89, icon: 'https://terraria.wiki.gg/images/9/92/Achievement_Benched.png', title: 'Benched', desc: 'Crea tu primer banco de trabajo', category: 'Collector' },
+            { id: 90, icon: 'https://terraria.wiki.gg/images/b/bc/Achievement_Fae_Flayer.png', title: 'Fae Flayer', desc: 'Derrota a la Emperatriz de la Luz', category: 'Slayer' },
+            { id: 91, icon: 'https://terraria.wiki.gg/images/7/7c/Achievement_Just_Desserts.png', title: 'Just Desserts', desc: 'Derrota a la Reina Slime', category: 'Slayer' },
+            { id: 92, icon: 'https://terraria.wiki.gg/images/e/ef/Achievement_Don%27t_Dread_on_Me.png', title: 'Don\'t Dread on Me', desc: 'Derrota al Dreadnautilus', category: 'Slayer' },
+            { id: 93, icon: 'https://terraria.wiki.gg/images/e/e2/Achievement_Hero_of_Etheria.png', title: 'Hero of Etheria', desc: 'Completa la última oleada del Antiguo Ejército', category: 'Slayer' },
+            { id: 94, icon: 'https://terraria.wiki.gg/images/1/1f/Achievement_Infinity_%2B1_Sword.png', title: 'Infinity +1 Sword', desc: 'Obtén el Zenith', category: 'Collector' },
+            { id: 95, icon: 'https://terraria.wiki.gg/images/4/40/Achievement_Boots_of_the_Hero.png', title: 'Boots of the Hero', desc: 'Obtén las Terraspark Boots', category: 'Collector' },
+            { id: 96, icon: 'https://terraria.wiki.gg/images/e/ec/Achievement_A_Rather_Blustery_Day.png', title: 'A Rather Blustery Day', desc: 'Vuela una cometa en un día ventoso', category: 'Challenger' },
+            { id: 97, icon: 'https://terraria.wiki.gg/images/4/4f/Achievement_Quiet_Neighborhood.png', title: 'Quiet Neighborhood', desc: 'Entra en un cementerio brumoso', category: 'Explorer' },
+            { id: 98, icon: 'https://terraria.wiki.gg/images/0/04/Achievement_Hot_Reels%21.png', title: 'Hot Reels!', desc: 'Lanza un señuelo en lava', category: 'Challenger' },
+            { id: 99, icon: 'https://terraria.wiki.gg/images/a/ae/Achievement_Heliophobia.png', title: 'Heliophobia', desc: 'Convierte un gnomo en piedra', category: 'Challenger' },
+            { id: 100, icon: 'https://terraria.wiki.gg/images/4/42/Achievement_Leading_Landlord.png', title: 'Leading Landlord', desc: 'Habla con un NPC con felicidad máxima', category: 'Challenger' },
+            { id: 101, icon: 'https://terraria.wiki.gg/images/c/cc/Achievement_Feeling_Petty.png', title: 'Feeling Petty', desc: 'Acaricia a la mascota del pueblo', category: 'Challenger' },
+            { id: 102, icon: 'https://terraria.wiki.gg/images/7/7a/Achievement_Hey%21_Listen%21.png', title: 'Hey! Listen!', desc: 'Encuentra un hada', category: 'Explorer' },
+            { id: 103, icon: 'https://terraria.wiki.gg/images/1/13/Achievement_Jolly_Jamboree.png', title: 'Jolly Jamboree', desc: 'Organiza una fiesta', category: 'Challenger' },
+            { id: 104, icon: 'https://terraria.wiki.gg/images/1/17/Achievement_Dead_Men_Tell_No_Tales.png', title: 'Dead Men Tell No Tales', desc: 'Muere en 10 segundos tras abrir Dead Man\'s Chest', category: 'Challenger' },
+            { id: 105, icon: 'https://terraria.wiki.gg/images/Achievement_An_Eye_For_An_Eye.png?3a69ef', title: 'An Eye For An Eye', desc: 'Derrota a Deerclops', category: 'Slayer' },
+            { id: 106, icon: 'https://terraria.wiki.gg/images/a/a0/Achievement_Feast_of_Midas.png', title: 'Feast of Midas', desc: 'Obtén Golden Delight', category: 'Collector' },
+            { id: 107, icon: 'https://terraria.wiki.gg/images/1/1f/Achievement_Unusual_Survival_Strategies.png', title: 'Unusual Survival Strategies', desc: 'Bebe agua mientras te ahogas', category: 'Challenger' },
+            { id: 108, icon: 'https://terraria.wiki.gg/images/a/a1/Achievement_Black_Mirror.png', title: 'Black Mirror', desc: 'Obtén el Cell Phone', category: 'Collector' },
+            { id: 109, icon: 'https://terraria.wiki.gg/images/c/cb/Achievement_Ankhumulation_Complete.png', title: 'Ankhumulation Complete', desc: 'Obtén el Ankh Shield', category: 'Collector' },
+            { id: 110, icon: 'https://terraria.wiki.gg/images/d/d1/Achievement_Torch_God.png', title: 'Torch God', desc: 'Sobrevive al Dios de las Antorchas', category: 'Slayer' },
+            { id: 111, icon: 'https://terraria.wiki.gg/images/3/31/Achievement_A_Rare_Realm.png', title: 'A Rare Realm', desc: 'Entra a un mundo con seed secreto', category: 'Explorer' },
+            { id: 112, icon: 'https://terraria.wiki.gg/images/6/6e/Achievement_The_Great_Slime_Mitosis.png', title: 'The Great Slime Mitosis', desc: 'Todos los slimes del pueblo se mudan', category: 'Challenger' },
+            { id: 113, icon: 'https://terraria.wiki.gg/images/Achievement_A_Shimmer_In_The_Dark.png?ac060f', title: 'A Shimmer In The Dark', desc: 'Transmuta un objeto', category: 'Explorer' },
+            { id: 114, icon: 'https://terraria.wiki.gg/images/d/d6/Achievement_And_Good_Riddance%21.png', title: 'And Good Riddance!', desc: 'Purifica toda la Corrupción, Carmesí y Sagrado', category: 'Challenger' },
+            { id: 115, icon: 'https://terraria.wiki.gg/images/3/3b/Achievement_To_Infinity..._and_Beyond%21.png', title: 'To Infinity... and Beyond!', desc: 'Vuela un Kwad Racer al espacio', category: 'Challenger' },
+            { id: 116, icon: 'https://terraria.wiki.gg/images/e/e3/Achievement_Book_Worm.png', title: 'Book Worm', desc: 'Completa el bestiario al 100%', category: 'Challenger' },
+            { id: 117, icon: 'https://terraria.wiki.gg/images/b/bf/Achievement_Boulder_Lord.png', title: 'Boulder Lord', desc: 'Derrota al Señor de la Luna en getfixedboi', category: 'Slayer' },
+            { id: 118, icon: 'https://terraria.wiki.gg/images/3/38/Achievement_Queen_Machine.png', title: 'Queen Machine', desc: 'Derrota a Mechdusa', category: 'Slayer' },
+            { id: 119, icon: 'https://terraria.wiki.gg/images/Achievement_Rollin%27_In_Your_Grave.png?655326', title: 'Rollin\' In Your Grave', desc: 'Equipa y monta un Coffin Minecart', category: 'Challenger' },
+            { id: 120, icon: 'https://terraria.wiki.gg/images/Achievement_Fear_The_Sun.png?bfd252', title: 'Fear The Sun', desc: 'Muere quemado por el sol con vanity vampiro', category: 'Challenger' },
+            { id: 121, icon: 'https://terraria.wiki.gg/images/1/1b/Achievement_It%27s_Shaling_Outside.png', title: 'It\'s Shaling Outside', desc: 'Sobrevive una tormenta de escamas', category: 'Explorer' },
+            { id: 122, icon: 'https://terraria.wiki.gg/images/9/91/Achievement_Extra_Life.png', title: 'Extra Life', desc: 'Muere como personaje Hardcore en celebrationmk10', category: 'Challenger' },
+            { id: 123, icon: 'https://terraria.wiki.gg/images/c/c0/Achievement_Grave_Mistake.png', title: 'Grave Mistake', desc: 'Mata un jugador o NPC con tu lápida', category: 'Slayer' },
+            { id: 124, icon: 'https://terraria.wiki.gg/images/5/5d/Achievement_Spicy_Licks.png', title: 'Spicy Licks', desc: 'Obtén Ivy, Rain Song, Stellar Tune o The Axe', category: 'Collector' },
+            { id: 125, icon: 'https://terraria.wiki.gg/images/c/c4/Achievement_Organized_Chaos.png', title: 'Organized Chaos', desc: 'Obtén el Rod of Discord', category: 'Collector' },
+            { id: 126, icon: 'https://terraria.wiki.gg/images/2/26/Achievement_On_Fleek.png', title: 'On Fleek', desc: 'Usa lentes de sol en superficie durante el día', category: 'Challenger' },
+            { id: 127, icon: 'https://terraria.wiki.gg/images/d/d0/Achievement_Fortune_Favors_the_Bould.png', title: 'Fortune Favors the Bould', desc: 'Rompe un Star Boulder', category: 'Explorer' },
+            { id: 128, icon: 'https://terraria.wiki.gg/images/d/d1/Achievement_Training_Day.png', title: 'Training Day', desc: 'Usa Advanced Combat Techniques en NPCs', category: 'Challenger' },
+            { id: 129, icon: 'https://terraria.wiki.gg/images/8/88/Achievement_Mini-Me.png', title: 'Mini-Me', desc: 'Equipa el set completo de Moon Lord', category: 'Collector' },
+            { id: 130, icon: 'https://terraria.wiki.gg/images/c/cb/Achievement_Terrarist.png', title: 'Terrarist', desc: 'Golpea un NPC con la espada Flymeal', category: 'Challenger' },
+            { id: 131, icon: 'https://terraria.wiki.gg/images/5/5c/Achievement_New_Digs.png', title: 'New Digs', desc: 'Dale un nuevo look a un NPC con Shimmer', category: 'Challenger' },
+            { id: 132, icon: 'https://terraria.wiki.gg/images/e/e5/Achievement_My_People_Need_Me.png', title: 'My People Need Me', desc: 'Vuela al espacio y muere en getfixedboi', category: 'Challenger' },
+            { id: 133, icon: 'https://terraria.wiki.gg/images/8/81/Achievement_Going_Oldschool.png', title: 'Going Oldschool', desc: 'Cambia al menú original en pantalla de título', category: 'Explorer' },
+            { id: 134, icon: 'https://terraria.wiki.gg/images/8/8f/Achievement_Sea_You_Later.png', title: 'Sea You Later', desc: 'Crea el Shell Phone', category: 'Collector' },
+            { id: 135, icon: 'https://terraria.wiki.gg/images/e/ec/Achievement_Trash_Compactor.png', title: 'Trash Compactor', desc: 'Investiga 50% de items en Journey Mode', category: 'Challenger' },
+            { id: 136, icon: 'https://terraria.wiki.gg/images/0/08/Achievement_Conservationist.png', title: 'Conservationist', desc: 'Planta 100 bellotas en el césped', category: 'Challenger' },
+            { id: 137, icon: 'https://terraria.wiki.gg/images/b/b0/Achievement_Interdimensional_Recycling.png', title: 'Interdimensional Recycling', desc: 'Sostén Joja Cola y habla con la Dryad', category: 'Challenger' }
+        ];
+
+        let completedAchievements = JSON.parse(localStorage.getItem('terrariaAchievements')) || [];
+        let currentFilter = 'all';
+
+        function renderAchievements(filter = 'all', searchTerm = '') {
+            const grid = document.getElementById('achievementsGrid');
+            grid.innerHTML = '';
+
+            let filtered = achievements.filter(ach => {
+                const matchesFilter = 
+                    filter === 'all' ||
+                    filter === ach.category ||
+                    (filter === 'completed' && completedAchievements.includes(ach.id)) ||
+                    (filter === 'pending' && !completedAchievements.includes(ach.id));
+
+                const matchesSearch = 
+                    searchTerm === '' ||
+                    ach.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    ach.desc.toLowerCase().includes(searchTerm.toLowerCase());
+
+                return matchesFilter && matchesSearch;
+            });
+
+            filtered.forEach(ach => {
+                const card = document.createElement('div');
+                card.className = `achievement-card ${completedAchievements.includes(ach.id) ? 'completed' : ''}`;
+                card.onclick = () => toggleAchievement(ach.id);
+
+                card.innerHTML = `
+                    <div class="achievement-icon"><img src="${ach.icon}" alt="${ach.title}"></div>
+                    <div class="achievement-title">${ach.title}</div>
+                    <div class="achievement-desc">${ach.desc}</div>
+                    <span class="achievement-category">${ach.category}</span>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            updateStats();
+        }
+
+        function toggleAchievement(id) {
+            const index = completedAchievements.indexOf(id);
+            if (index > -1) {
+                completedAchievements.splice(index, 1);
+            } else {
+                completedAchievements.push(id);
+            }
+            localStorage.setItem('terrariaAchievements', JSON.stringify(completedAchievements));
+            renderAchievements(currentFilter, document.getElementById('searchBox').value);
+        }
+
+        function updateStats() {
+            const completed = completedAchievements.length;
+            const total = achievements.length;
+            const percentage = Math.round((completed / total) * 100);
+
+            document.getElementById('completedCount').textContent = completed;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('percentage').textContent = percentage + '%';
+            
+            const progressFill = document.getElementById('progressFill');
+            progressFill.style.width = percentage + '%';
+            progressFill.textContent = percentage + '%';
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderAchievements(currentFilter, document.getElementById('searchBox').value);
+            });
+        });
+
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            renderAchievements(currentFilter, e.target.value);
+        });
+
+        renderAchievements();
+    </script>
+</body>
+</html>
